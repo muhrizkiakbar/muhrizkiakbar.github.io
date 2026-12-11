@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Expected Move XAU/USD — Grid 12.5% (s.d. ±200%)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold tracking-wide uppercase mb-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          Institutional Volatility Model (UTC+0)
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Kalkulator <span class="text-amber-400">Expected Move</span> XAU/USD
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Pemetaan Key Level (±1σ, ±2σ) dan Grid Interval 12,5% hingga ±200% berbasis Implied Volatility (CBOE:GVZ).
+        </p>
+      </div>
+
+      <!-- Live UTC Clock & Quick Preset -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-right">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Waktu Server (UTC+0)</div>
+          <div id="utc-clock" class="text-sm sm:text-base font-bold font-mono text-amber-400">--:--:-- UTC</div>
+        </div>
+        <button
+          id="btn-reset-sample"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer"
+          title="Muat contoh data studi kasus">
+          Muat Contoh Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid Layout: Input Panel & Summary/Results -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+      
+      <!-- Left Column: Input Controls & Summary Cards (5 cols on lg) -->
+      <section class="lg:col-span-5 flex flex-col gap-6">
+        
+        <!-- Input Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            Parameter Pasar
+          </h2>
+
+          <form id="em-form" class="space-y-4" onsubmit="return false;">
+            <!-- Input: Anchor Price (Daily/Weekly Open) -->
+            <div>
+              <label for="input-spot" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Harga Anchor / Daily Open (S)
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-semibold">$</span>
+                <input
+                  type="number"
+                  id="input-spot"
+                  step="0.001"
+                  value="3785.665"
+                  placeholder="Contoh: 3785.665"
+                  class="w-full pl-8 pr-4 py-3 bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 rounded-xl text-white font-mono text-base outline-none transition"
+                />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Harga pembukaan candle 1D (22:00 UTC) atau Weekly Open.</p>
+            </div>
+
+            <!-- Input: Implied Volatility (GVZ) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="input-iv" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Implied Volatility / CBOE:GVZ (%)
+                </label>
+                <span id="regime-badge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                  Volatilitas Tinggi
+                </span>
+              </div>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="input-iv"
+                  step="0.01"
+                  value="30.59"
+                  placeholder="Contoh: 15.00"
+                  class="w-full pl-4 pr-10 py-3 bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 rounded-xl text-white font-mono text-base outline-none transition"
+                />
+                <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 font-semibold">%</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Cek simbol <code class="text-amber-300 bg-slate-800 px-1 rounded">CBOE:GVZ</code> di TradingView (misal 15.0 = 15%).</p>
+            </div>
+
+            <!-- Input: Time Horizon (T) -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Horizon Waktu (T)
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  data-days="1"
+                  class="horizon-btn active-horizon py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/10">
+                  Harian (T=1)
+                </button>
+                <button
+                  type="button"
+                  data-days="5"
+                  class="horizon-btn py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">
+                  Mingguan (T=5)
+                </button>
+                <div class="relative">
+                  <input
+                    type="number"
+                    id="input-days"
+                    min="1"
+                    max="365"
+                    value="1"
+                    aria-label="Jumlah Hari"
+                    class="w-full h-full px-3 py-2 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl text-center text-white font-mono text-sm outline-none"
+                  />
+                  <span class="block text-[10px] text-center text-slate-500 mt-0.5">Custom Hari</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Decimal Precision Selector -->
+            <div class="pt-1 flex items-center justify-between border-t border-slate-800/80">
+              <span class="text-xs text-slate-400">Presisi Desimal Harga:</span>
+              <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800">
+                <button type="button" data-dec="2" class="dec-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-slate-800 text-amber-400 cursor-pointer">2 Desimal</button>
+                <button type="button" data-dec="3" class="dec-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold text-slate-400 hover:text-white cursor-pointer">3 Desimal</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Summary Metrics Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white">Ringkasan Volatilitas</h2>
+            <span id="formula-factor" class="text-xs font-mono text-slate-400">√(1/365) = 0.05234</span>
+          </div>
+
+          <!-- Highlight Boxes: 1 Sigma & 12.5% Interval -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90">Expected Move (1σ)</div>
+              <div id="res-1sigma" class="text-xl sm:text-2xl font-extrabold font-mono text-white mt-1">±$60.61</div>
+              <div id="res-1sigma-pips" class="text-xs text-slate-400 mt-0.5">606.1 pips (68.2% prob)</div>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">1 Interval (12.5%)</div>
+              <div id="res-interval" class="text-xl sm:text-2xl font-extrabold font-mono text-white mt-1">$7.58</div>
+              <div id="res-interval-pips" class="text-xs text-slate-400 mt-0.5">75.8 pips per tingkat</div>
+            </div>
+          </div>
+
+          <!-- Key Bounds Quick Overview -->
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between items-center py-1 border-b border-slate-800/70">
+              <span class="text-rose-400 font-semibold">Upper Extreme (+2σ / +200%)</span>
+              <span id="res-plus-2s" class="font-mono font-bold text-slate-200">$3,906.89</span>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-slate-800/70">
+              <span class="text-amber-400 font-semibold">Upper Expected (+1σ / +100%)</span>
+              <span id="res-plus-1s" class="font-mono font-bold text-white">$3,846.28</span>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-slate-800/70">
+              <span class="text-emerald-400 font-semibold">Lower Expected (−1σ / −100%)</span>
+              <span id="res-minus-1s" class="font-mono font-bold text-white">$3,725.06</span>
+            </div>
+            <div class="flex justify-between items-center py-1">
+              <span class="text-rose-400 font-semibold">Lower Extreme (−2σ / −200%)</span>
+              <span id="res-minus-2s" class="font-mono font-bold text-slate-200">$3,664.45</span>
+            </div>
+          </div>
+
+          <!-- Strategy Hint based on GVZ -->
+          <div id="strategy-hint" class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 leading-relaxed">
+            <strong>Catatan Rezim Volatilitas:</strong> Angka GVZ di atas 20% menandakan antisipasi berita besar. Prioritaskan area ±50% hingga ±75% untuk reaksi intraday, dan gunakan ±1σ sebagai target Take Profit searah breakout.
+          </div>
+
+          <!-- Bulk Copy Buttons -->
+          <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+            <button
+              id="btn-copy-all"
+              type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer shadow-lg shadow-amber-500/15">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Salin Semua Level (Teks)
+            </button>
+            <button
+              id="btn-copy-csv"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
+              title="Salin daftar angka harga dipisahkan koma">
+              Salin Daftar Angka
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive 12.5% Grid Table (7 cols on lg) -->
+      <section class="lg:col-span-7">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col h-full">
+          
+          <!-- Table Header Bar -->
+          <div class="p-5 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Peta Grid Key Level (Interval 12,5%)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Klik pada baris atau tombol salin untuk menyalin harga ke TradingView.</p>
+            </div>
+            
+            <!-- Filter Toggle: Show Extremes (±112.5% - ±200%) -->
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer select-none bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+              <input type="checkbox" id="toggle-extremes" checked class="rounded border-slate-600 text-amber-500 focus:ring-amber-500 bg-slate-900" />
+              Tampilkan Ekstensi (±112.5% – ±200%)
+            </label>
+          </div>
+
+          <!-- Responsive Table Wrapper -->
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-950/80 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-4 font-semibold">Grid %</th>
+                  <th class="py-3 px-3 font-semibold">Deviasi</th>
+                  <th class="py-3 px-4 font-semibold">Harga Level</th>
+                  <th class="py-3 px-4 font-semibold hidden sm:table-cell">Fungsi / Zona Reaksi</th>
+                  <th class="py-3 px-4 text-right font-semibold">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="levels-tbody" class="divide-y divide-slate-800/70 text-sm">
+                <!-- Rows populated dynamically by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Footer Legend -->
+          <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/40 border border-amber-400"></span> Utama (±100%, ±50%, 0%)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/30 border border-sky-400"></span> Zona Reaksi (±62.5%, ±75%)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/30 border border-rose-400"></span> Ekstensi (±112.5% – ±200%)</span>
+            </div>
+            <span>Tip Fib TradingView: 0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Hidden textarea for reliable iframe clipboard fallback -->
+  <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * Kalkulator Expected Move & Grid 12.5% XAU/USD
+     * Menghitung batas standar deviasi (±1σ, ±2σ) dan interval 12.5% dari 0% s.d. ±200% secara real-time.
+     */
+    (function () {
+      const state = {
+        spot: 3785.665,
+        ivPercent: 30.59,
+        days: 1,
+        decimals: 2,
+        showExtremes: true,
+        calculatedLevels: []
+      };
+
+      const inputSpot = document.getElementById('input-spot');
+      const inputIv = document.getElementById('input-iv');
+      const inputDays = document.getElementById('input-days');
+      const toggleExtremes = document.getElementById('toggle-extremes');
+      const horizonBtns = document.querySelectorAll('.horizon-btn');
+      const decBtns = document.querySelectorAll('.dec-btn');
+      const tbody = document.getElementById('levels-tbody');
+
+      const res1Sigma = document.getElementById('res-1sigma');
+      const res1SigmaPips = document.getElementById('res-1sigma-pips');
+      const resInterval = document.getElementById('res-interval');
+      const resIntervalPips = document.getElementById('res-interval-pips');
+      const resPlus2s = document.getElementById('res-plus-2s');
+      const resPlus1s = document.getElementById('res-plus-1s');
+      const resMinus1s = document.getElementById('res-minus-1s');
+      const resMinus2s = document.getElementById('res-minus-2s');
+      const formulaFactor = document.getElementById('formula-factor');
+      const regimeBadge = document.getElementById('regime-badge');
+      const strategyHint = document.getElementById('strategy-hint');
+
+      function showToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'bg-slate-800 border border-amber-500/40 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0';
+        toast.innerHTML = `
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>${message}</span>
+        `;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2400);
+      }
+
+      function copyToClipboard(text, label) {
+        const helper = document.getElementById('clipboard-helper');
+        helper.value = text;
+        helper.select();
+        helper.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast(`Tersalin: ${label}`);
+        } catch (err) {
+          showToast('Gagal menyalin teks ke clipboard');
+        }
+      }
+
+      function formatPrice(val, dec = state.decimals) {
+        if (!isFinite(val)) return '0.00';
+        return val.toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+      }
+
+      function updateVolatilityRegime(iv) {
+        if (iv < 14) {
+          regimeBadge.textContent = 'Volatilitas Rendah (Sepi)';
+          regimeBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30';
+          strategyHint.innerHTML = '<strong>Rezim Pasar Tenang (GVZ &lt; 14%):</strong> Rentang harian sempit. Sangat ideal untuk strategi <em>Mean Reversion</em> (pantulan Sell di +1σ / +75% dan Buy di −1σ / −75% kembali ke Daily Open).';
+        } else if (iv <= 19) {
+          regimeBadge.textContent = 'Volatilitas Normal';
+          regimeBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+          strategyHint.innerHTML = '<strong>Rezim Normal (GVZ 14% – 19%):</strong> Gunakan ±1σ dan ±50% sebagai area pantulan pada sesi London jika berhimpitan dengan VAH/VAL FRVP, dan ikuti breakout jika volume sesi NY masuk.';
+        } else {
+          regimeBadge.textContent = 'Volatilitas Tinggi (Berita)';
+          regimeBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30';
+          strategyHint.innerHTML = '<strong>Rezim Volatilitas Tinggi (GVZ &gt; 19%):</strong> Pasar mengantisipasi katalis besar (FOMC/CPI). Fokus pada level ±50% s.d. ±75% untuk reaksi intraday, dan gunakan ±1σ s.d. ±2σ sebagai target TP searah momentum.';
+        }
+      }
+
+      function calculateAndRender() {
+        const S = parseFloat(inputSpot.value) || 0;
+        const ivPct = parseFloat(inputIv.value) || 0;
+        const T = Math.max(1, parseFloat(inputDays.value) || 1);
+
+        state.spot = S;
+        state.ivPercent = ivPct;
+        state.days = T;
+
+        const ivDecimal = ivPct / 100;
+        const timeFactor = Math.sqrt(T / 365);
+        const expectedMove = S * ivDecimal * timeFactor;
+        const step125 = expectedMove * 0.125;
+
+        formulaFactor.textContent = `√(${T}/365) = ${timeFactor.toFixed(5)}`;
+        res1Sigma.textContent = `±$${expectedMove.toFixed(2)}`;
+        res1SigmaPips.textContent = `${(expectedMove * 10).toFixed(1)} pips (68.2% prob)`;
+        resInterval.textContent = `$${step125.toFixed(2)}`;
+        resIntervalPips.textContent = `${(step125 * 10).toFixed(1)} pips per tingkat`;
+
+        resPlus2s.textContent = `$${formatPrice(S + 2 * expectedMove)}`;
+        resPlus1s.textContent = `$${formatPrice(S + expectedMove)}`;
+        resMinus1s.textContent = `$${formatPrice(S - expectedMove)}`;
+        resMinus2s.textContent = `$${formatPrice(S - 2 * expectedMove)}`;
+
+        updateVolatilityRegime(ivPct);
+
+        // Definisi lengkap seluruh tingkat grid per 12.5% dari +200% (+2σ) hingga -200% (-2σ)
+        const gridDefinitions = [
+          // Zona Ekstensi Atas (+112.5% s.d. +200%)
+          { pct: 200.0, mult: 2.000, label: '+200.0%', sigma: '+2.000σ', desc: 'Upper Extreme (+2σ) — Batas Ekspansi Maksimal', tier: 'extreme' },
+          { pct: 187.5, mult: 1.875, label: '+187.5%', sigma: '+1.875σ', desc: 'Zona Exhaustion Ekstrem Atas / Sweep −2σ', tier: 'extreme-minor' },
+          { pct: 175.0, mult: 1.750, label: '+175.0%', sigma: '+1.750σ', desc: 'Kuartal Akhir Ekstensi Atas (+1.75σ)', tier: 'extreme-minor' },
+          { pct: 162.5, mult: 1.625, label: '+162.5%', sigma: '+1.625σ', desc: 'Sub-Grid Ekstensi Volatilitas Tinggi', tier: 'extreme-minor' },
+          { pct: 150.0, mult: 1.500, label: '+150.0%', sigma: '+1.500σ', desc: 'Mid-Extension Atas (+1.5σ) — Target Berita Besar', tier: 'extreme' },
+          { pct: 137.5, mult: 1.375, label: '+137.5%', sigma: '+1.375σ', desc: 'Sub-Grid Ekstensi Lanjutan Atas', tier: 'extreme-minor' },
+          { pct: 125.0, mult: 1.250, label: '+125.0%', sigma: '+1.250σ', desc: 'Kuartal Awal Ekstensi Atas (+1.25σ)', tier: 'extreme-minor' },
+          { pct: 112.5, mult: 1.125, label: '+112.5%', sigma: '+1.125σ', desc: 'Batas Awal Ekstensi di Luar +1σ', tier: 'extreme-minor' },
+
+          // Zona Utama Atas (+12.5% s.d. +100%)
+          { pct: 100.0, mult: 1.000, label: '+100.0%', sigma: '+1.000σ', desc: 'Key Resistance Utama (+1σ) — Batas Atas Wajar', tier: 'major' },
+          { pct: 87.5,  mult: 0.875, label: '+87.5%',  sigma: '+0.875σ', desc: 'Zona Reversal Ekstrem Atas / Sweep Area', tier: 'minor' },
+          { pct: 75.0,  mult: 0.750, label: '+75.0%',  sigma: '+0.750σ', desc: 'Kuartal Atas — Zona Reaksi & Konfluensi VAH', tier: 'reaction' },
+          { pct: 62.5,  mult: 0.625, label: '+62.5%',  sigma: '+0.625σ', desc: 'Zona Reaksi Atas / Batas Konsolidasi', tier: 'reaction' },
+          { pct: 50.0,  mult: 0.500, label: '+50.0%',  sigma: '+0.500σ', desc: 'Mid-Upper (+0.5σ) — Titik Tengah Area Premium', tier: 'major' },
+          { pct: 37.5,  mult: 0.375, label: '+37.5%',  sigma: '+0.375σ', desc: 'Area Transisi Sesi Asia–London', tier: 'minor' },
+          { pct: 25.0,  mult: 0.250, label: '+25.0%',  sigma: '+0.250σ', desc: 'Kuartal Awal Atas / Target TP1 Scalping', tier: 'minor' },
+          { pct: 12.5,  mult: 0.125, label: '+12.5%',  sigma: '+0.125σ', desc: 'Batas Awal Ekspansi Naik', tier: 'minor' },
+
+          // Equilibrium (0%)
+          { pct: 0.0,   mult: 0.000, label: '0.0%',    sigma: '0.000σ',  desc: 'Equilibrium (Anchor / Daily Open) — Magnet Harga', tier: 'anchor' },
+
+          // Zona Utama Bawah (-12.5% s.d. -100%)
+          { pct: -12.5, mult: -0.125, label: '-12.5%',  sigma: '-0.125σ', desc: 'Batas Awal Ekspansi Turun', tier: 'minor' },
+          { pct: -25.0, mult: -0.250, label: '-25.0%',  sigma: '-0.250σ', desc: 'Kuartal Awal Bawah / Target TP1 Scalping', tier: 'minor' },
+          { pct: -37.5, mult: -0.375, label: '-37.5%',  sigma: '-0.375σ', desc: 'Area Transisi Bawah', tier: 'minor' },
+          { pct: -50.0, mult: -0.500, label: '-50.0%',  sigma: '-0.500σ', desc: 'Mid-Lower (−0.5σ) — Titik Tengah Area Discount', tier: 'major' },
+          { pct: -62.5, mult: -0.625, label: '-62.5%',  sigma: '-0.625σ', desc: 'Zona Reaksi Bawah / Area Liquidity Sweep', tier: 'reaction' },
+          { pct: -75.0, mult: -0.750, label: '-75.0%',  sigma: '-0.750σ', desc: 'Kuartal Bawah — Zona Reaksi & Konfluensi VAL', tier: 'reaction' },
+          { pct: -87.5, mult: -0.875, label: '-87.5%',  sigma: '-0.875σ', desc: 'Zona Reversal Ekstrem Bawah', tier: 'minor' },
+          { pct: -100.0, mult: -1.000, label: '-100.0%', sigma: '-1.000σ', desc: 'Key Support Utama (−1σ) — Batas Bawah Wajar', tier: 'major' },
+
+          // Zona Ekstensi Bawah (-112.5% s.d. -200%)
+          { pct: -112.5, mult: -1.125, label: '-112.5%', sigma: '-1.125σ', desc: 'Batas Awal Ekstensi di Bawah −1σ', tier: 'extreme-minor' },
+          { pct: -125.0, mult: -1.250, label: '-125.0%', sigma: '-1.250σ', desc: 'Kuartal Awal Ekstensi Bawah (−1.25σ)', tier: 'extreme-minor' },
+          { pct: -137.5, mult: -1.375, label: '-137.5%', sigma: '-1.375σ', desc: 'Sub-Grid Ekstensi Lanjutan Bawah', tier: 'extreme-minor' },
+          { pct: -150.0, mult: -1.500, label: '-150.0%', sigma: '-1.500σ', desc: 'Mid-Extension Bawah (−1.5σ) — Target Berita Besar', tier: 'extreme' },
+          { pct: -162.5, mult: -1.625, label: '-162.5%', sigma: '-1.625σ', desc: 'Sub-Grid Ekstensi Volatilitas Tinggi', tier: 'extreme-minor' },
+          { pct: -175.0, mult: -1.750, label: '-175.0%', sigma: '-1.750σ', desc: 'Kuartal Akhir Ekstensi Bawah (−1.75σ)', tier: 'extreme-minor' },
+          { pct: -187.5, mult: -1.875, label: '-187.5%', sigma: '-1.875σ', desc: 'Zona Exhaustion Ekstrem Bawah', tier: 'extreme-minor' },
+          { pct: -200.0, mult: -2.000, label: '-200.0%', sigma: '-2.000σ', desc: 'Lower Extreme (−2σ) — Batas Ekspansi Bawah', tier: 'extreme' }
+        ];
+
+        const filtered = state.showExtremes
+          ? gridDefinitions
+          : gridDefinitions.filter((item) => !item.tier.startsWith('extreme'));
+
+        state.calculatedLevels = filtered.map((item) => {
+          const price = S + item.mult * expectedMove;
+          return {
+            ...item,
+            price,
+            rawPrice: price.toFixed(state.decimals),
+            formattedPrice: formatPrice(price)
+          };
+        });
+
+        renderTable(state.calculatedLevels);
+      }
+
+      function renderTable(levels) {
+        tbody.innerHTML = '';
+
+        levels.forEach((lvl) => {
+          const tr = document.createElement('tr');
+          let rowStyle = 'hover:bg-slate-800/60 transition cursor-pointer group';
+          let badgeStyle = 'text-slate-300 font-mono font-semibold';
+          let priceStyle = 'font-mono font-bold text-slate-100';
+
+          if (lvl.tier === 'anchor') {
+            rowStyle = 'bg-amber-500/15 hover:bg-amber-500/20 border-y border-amber-500/30 transition cursor-pointer group';
+            badgeStyle = 'text-amber-300 font-mono font-extrabold';
+            priceStyle = 'font-mono font-extrabold text-amber-300 text-base';
+          } else if (lvl.tier === 'major') {
+            rowStyle = 'bg-slate-800/40 hover:bg-slate-800/80 transition cursor-pointer group';
+            badgeStyle = lvl.pct > 0 ? 'text-amber-400 font-mono font-bold' : 'text-emerald-400 font-mono font-bold';
+            priceStyle = 'font-mono font-extrabold text-white';
+          } else if (lvl.tier === 'reaction') {
+            rowStyle = 'bg-sky-950/25 hover:bg-sky-900/30 transition cursor-pointer group';
+            badgeStyle = 'text-sky-400 font-mono font-semibold';
+            priceStyle = 'font-mono font-bold text-sky-200';
+          } else if (lvl.tier === 'extreme') {
+            rowStyle = 'bg-rose-950/25 hover:bg-rose-900/35 transition cursor-pointer group';
+            badgeStyle = 'text-rose-400 font-mono font-bold';
+            priceStyle = 'font-mono font-extrabold text-rose-200';
+          } else if (lvl.tier === 'extreme-minor') {
+            rowStyle = 'bg-rose-950/10 hover:bg-rose-900/25 transition cursor-pointer group';
+            badgeStyle = 'text-rose-300/80 font-mono font-medium';
+            priceStyle = 'font-mono font-semibold text-rose-100/90';
+          }
+
+          tr.className = rowStyle;
+          tr.innerHTML = `
+            <td class="py-2.5 px-4 whitespace-nowrap ${badgeStyle}">${lvl.label}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-slate-400">${lvl.sigma}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap ${priceStyle}">$${lvl.formattedPrice}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-300 hidden sm:table-cell">${lvl.desc}</td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 group-hover:bg-amber-500 group-hover:text-slate-950 text-slate-300 text-xs font-medium border border-slate-700 group-hover:border-amber-400 transition cursor-pointer">
+                <span>Salin</span>
+              </button>
+            </td>
+          `;
+
+          tr.addEventListener('click', () => {
+            copyToClipboard(lvl.rawPrice, `${lvl.label} ($${lvl.formattedPrice})`);
+          });
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      inputSpot.addEventListener('input', calculateAndRender);
+      inputIv.addEventListener('input', calculateAndRender);
+      inputDays.addEventListener('input', () => {
+        horizonBtns.forEach((btn) => {
+          btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-400', 'shadow-md');
+          btn.classList.add('bg-slate-950', 'text-slate-300', 'border-slate-700');
+        });
+        calculateAndRender();
+      });
+
+      horizonBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const days = btn.getAttribute('data-days');
+          inputDays.value = days;
+          horizonBtns.forEach((b) => {
+            b.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-400', 'shadow-md');
+            b.classList.add('bg-slate-950', 'text-slate-300', 'border-slate-700');
+          });
+          btn.classList.remove('bg-slate-950', 'text-slate-300', 'border-slate-700');
+          btn.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-400', 'shadow-md');
+          calculateAndRender();
+        });
+      });
+
+      decBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.decimals = parseInt(btn.getAttribute('data-dec'), 10);
+          decBtns.forEach((b) => {
+            b.classList.remove('bg-slate-800', 'text-amber-400');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-slate-800', 'text-amber-400');
+          btn.classList.remove('text-slate-400');
+          calculateAndRender();
+        });
+      });
+
+      toggleExtremes.addEventListener('change', (e) => {
+        state.showExtremes = e.target.checked;
+        calculateAndRender();
+      });
+
+      document.getElementById('btn-reset-sample').addEventListener('click', () => {
+        inputSpot.value = '3785.665';
+        inputIv.value = '30.59';
+        inputDays.value = '1';
+        horizonBtns[0].click();
+        showToast('Data studi kasus (Open 3785.665, GVZ 30.59%) dimuat');
+      });
+
+      document.getElementById('btn-copy-all').addEventListener('click', () => {
+        const header = `XAU/USD Expected Move (T=${state.days}d | Open: ${state.spot} | GVZ: ${state.ivPercent}%)\n----------------------------------------\n`;
+        const lines = state.calculatedLevels
+          .map((l) => `${l.label.padEnd(8)} (${l.sigma.padEnd(7)}) : ${l.rawPrice}`)
+          .join('\n');
+        copyToClipboard(header + lines, 'Semua Key Level (Format Lengkap)');
+      });
+
+      document.getElementById('btn-copy-csv').addEventListener('click', () => {
+        const csv = state.calculatedLevels.map((l) => l.rawPrice).join(', ');
+        copyToClipboard(csv, 'Daftar Angka Harga (CSV)');
+      });
+
+      function updateUtcClock() {
+        const now = new Date();
+        const hh = String(now.getUTCHours()).padStart(2, '0');
+        const mm = String(now.getUTCMinutes()).padStart(2, '0');
+        const ss = String(now.getUTCSeconds()).padStart(2, '0');
+        document.getElementById('utc-clock').textContent = `${hh}:${mm}:${ss} UTC`;
+      }
+
+      setInterval(updateUtcClock, 1000);
+      updateUtcClock();
+
+      calculateAndRender();
+    })();
+  </script>
+</body>
+</html>
